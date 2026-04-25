@@ -33,7 +33,7 @@ NAME_DEFAULT_SOFA = "_InitialView"
 
 @lru_cache(maxsize=5000)
 def _get_size_in_utf16_bytes(c: str) -> int:
-    return len(c.encode("utf-16-le")) // 2
+    pass
 
 
 class IdGenerator:
@@ -41,9 +41,7 @@ class IdGenerator:
         self._next_id = initial_id
 
     def generate_id(self) -> int:
-        result = self._next_id
-        self._next_id += 1
-        return result
+        pass
 
 
 class Utf16CodepointOffsetConverter:
@@ -61,44 +59,13 @@ class Utf16CodepointOffsetConverter:
         self._python_to_external: Union[Dict[int, int], None] = None
 
     def create_offset_mapping(self, sofa_string: str) -> None:
-        if sofa_string is None:
-            return
-
-        sizes_in_utf16_bytes = map(_get_size_in_utf16_bytes, sofa_string)
-        accumulated_sizes = [0] + list(itertools.accumulate(sizes_in_utf16_bytes))
-
-        self._python_to_external = dict(zip(range(len(accumulated_sizes)), accumulated_sizes))
-        self._external_to_python = dict(zip(accumulated_sizes, range(len(accumulated_sizes))))
+        pass
 
     def external_to_python(self, idx: Optional[int]) -> Optional[int]:
-        if idx is None:
-            return None
-
-        if self._external_to_python is None:
-            return idx
-
-        try:
-            return self._external_to_python[idx]
-        except KeyError:
-            warnings.warn(
-                f"Not mapping external offset [{idx}] which is not valid within the internal range [0-{list(self._external_to_python)[-1]}]"
-            )
-            return idx
+        pass
 
     def python_to_external(self, idx: Optional[int]) -> Optional[int]:
-        if idx is None:
-            return None
-
-        if self._python_to_external is None:
-            return idx
-
-        try:
-            return self._python_to_external[idx]
-        except KeyError:
-            warnings.warn(
-                f"Not mapping internal offset [{idx}] which is not valid within the external range [0-{list(self._python_to_external)[-1]}]"
-            )
-            return idx
+        pass
 
 
 @attr.s(slots=True)
@@ -134,12 +101,11 @@ class Sofa:
 
     @property
     def sofaString(self) -> str:
-        return self._sofaString
+        pass
 
     @sofaString.setter
     def sofaString(self, value: str):
-        self._sofaString = value
-        self._offset_converter.create_offset_mapping(value)
+        pass
 
     def __attrs_post_init__(self):
         if self._sofaString:
@@ -169,10 +135,10 @@ class View:
         Returns:
             A dictionary mapping type names to annotations of this type.
         """
-        return self._indices
+        pass
 
     def add_annotation_to_index(self, annotation: FeatureStructure):
-        self._indices[annotation.type.name].add(annotation)
+        pass
 
     def get_all_annotations(self) -> List[FeatureStructure]:
         """Gets all the annotations in this view.
@@ -181,10 +147,7 @@ class View:
             A list of all annotations in this view.
 
         """
-        result = []
-        for annotations_by_type in self._indices.values():
-            result.extend(annotations_by_type)
-        return result
+        pass
 
     def remove_annotation_from_index(self, annotation: FeatureStructure):
         """Removes an annotation from an index. This throws if the
@@ -193,7 +156,7 @@ class View:
         Args:
             annotation: The annotation to remove.
         """
-        self._indices[annotation.type.name].remove(annotation)
+        pass
 
 
 class Index:
@@ -248,7 +211,7 @@ class Cas:
 
     @property
     def typesystem(self) -> TypeSystem:
-        return self._typesystem
+        pass
 
     def create_view(self, name: str, xmiID: Optional[int] = None, sofaNum: Optional[int] = None) -> "Cas":
         """Create a view and its underlying Sofa (subject of analysis).
@@ -264,27 +227,10 @@ class Cas:
         Raises:
             ValueError: If a view with `name` already exists.
         """
-        if name in self._views:
-            raise ValueError(f"A view with name [{name}] already exists!")
-
-        self._add_view(name, xmiID=xmiID, sofaNum=sofaNum)
-        return self.get_view(name)
+        pass
 
     def _add_view(self, name: str, xmiID: Optional[int] = None, sofaNum: Optional[int] = None):
-        if xmiID is None:
-            xmiID = self._get_next_xmi_id()
-
-        if sofaNum is None:
-            sofaNum = self._get_next_sofa_num()
-
-        # Create sofa
-        sofa = Sofa(xmiID=xmiID, sofaNum=sofaNum, sofaID=name, type=self.typesystem.get_type(TYPE_NAME_SOFA))
-
-        # Create view
-        view = View(sofa=sofa)
-
-        self._views[name] = view
-        self._sofas[name] = sofa
+        pass
 
     def get_view(self, name: str) -> "Cas":
         """Gets an existing view.
@@ -295,13 +241,7 @@ class Cas:
         Returns:
             The view corresponding to `name`
         """
-        if name in self._views:
-            # Make a shallow copy of this CAS and just change the current view.
-            result = self._copy()
-            result._current_view = self._views[name]
-            return result
-        else:
-            raise KeyError(f"There is no view with name [{name}] in this CAS!")
+        pass
 
     @property
     def views(self) -> List[View]:
@@ -311,7 +251,7 @@ class Cas:
             The list of all views belonging to this CAS.
 
         """
-        return list(self._views.values())
+        pass
 
     def add(self, annotation: FeatureStructure, keep_id: Optional[bool] = True):
         """Adds an annotation to this Cas.
@@ -321,21 +261,7 @@ class Cas:
             keep_id: Keep the XMI id of `annotation` if true, else generate a new one.
 
         """
-        if not self._lenient and not self._typesystem.contains_type(annotation.type.name):
-            msg = f"Typesystem of CAS does not contain type [{annotation.type.name}]. "
-            msg += "Either add the type to the type system or specify `lenient=True` when creating the CAS."
-            raise RuntimeError(msg)
-
-        if keep_id and annotation.xmiID is not None:
-            next_id = annotation.xmiID
-        else:
-            next_id = self._get_next_xmi_id()
-
-        annotation.xmiID = next_id
-        if hasattr(annotation, "sofa"):
-            annotation.sofa = self.get_sofa()
-
-        self._current_view.add_annotation_to_index(annotation)
+        pass
 
     @deprecation.deprecated(details="Use add()")
     def add_annotation(self, annotation: FeatureStructure, keep_id: Optional[bool] = True):
@@ -346,7 +272,7 @@ class Cas:
             keep_id: Keep the XMI id of `annotation` if true, else generate a new one.
 
         """
-        self.add(annotation, keep_id)
+        pass
 
     def add_all(self, annotations: Iterable[FeatureStructure]):
         """Adds several annotations at once to this CAS.
@@ -355,8 +281,7 @@ class Cas:
             annotations: An iterable of annotations to add.
 
         """
-        for annotation in annotations:
-            self.add(annotation)
+        pass
 
     @deprecation.deprecated(details="Use add_all()")
     def add_annotations(self, annotations: Iterable[FeatureStructure]):
@@ -366,7 +291,7 @@ class Cas:
             annotations: An iterable of annotations to add.
 
         """
-        self.add_all(annotations)
+        pass
 
     def crop_sofa_string(self, sofa_begin: int, sofa_end: int, overlap: bool = True):
         """Replaces current sofa string with a cutout of the given range. Removes all annotations outside of range,
@@ -389,7 +314,7 @@ class Cas:
             Important: only the annotations that are kept (inside the cut or overlapping
             the cut boundaries) have their ``begin``/``end`` offsets adjusted to the new
             sofa coordinate space. Feature structures that are removed from the view are
-            not re-anchored or relocated — they keep their original ``begin``/``end``
+            not re-anchored or relocated â€” they keep their original ``begin``/``end``
             values. As a result, serializers may attempt to transcode offsets that fall
             outside the new sofa range; the offset converter will emit ``UserWarning``
             messages for unmappable offsets but will not raise an exception. If you
@@ -397,48 +322,7 @@ class Cas:
             structures, perform an explicit graph traversal and removal or implement an
             opt-in ``cascade=True`` behavior.
         """
-        if self.sofa_string is None:
-            raise ValueError("Cannot crop sofa string: CAS has no sofa string for the current view")
-
-        if 0 <= sofa_begin < sofa_end <= len(self.sofa_string):
-            self.sofa_string = self.sofa_string[sofa_begin:sofa_end]
-            # Make an explicit snapshot of the current annotations to avoid
-            # issues when removing/modifying elements during iteration.
-            for annotation in list(self.select_all()):
-                # Determine whether the annotation will be kept and how its
-                # offsets need to be adjusted. If offsets are adjusted we must
-                # reindex the annotation (remove then add) so that the
-                # underlying SortedKeyList remains correctly ordered by the
-                # updated begin/end values.
-                if sofa_begin <= annotation.begin and annotation.end <= sofa_end:
-                    # fully contained
-                    self._current_view.remove_annotation_from_index(annotation)
-                    annotation.begin = annotation.begin - sofa_begin
-                    annotation.end = annotation.end - sofa_begin
-                    self._current_view.add_annotation_to_index(annotation)
-                elif overlap and sofa_begin < annotation.end <= sofa_end:
-                    # left overlap (annotation starts before cut)
-                    self._current_view.remove_annotation_from_index(annotation)
-                    annotation.begin = 0
-                    annotation.end = annotation.end - sofa_begin
-                    self._current_view.add_annotation_to_index(annotation)
-                elif overlap and sofa_begin <= annotation.begin < sofa_end:
-                    # right overlap (annotation ends after cut)
-                    self._current_view.remove_annotation_from_index(annotation)
-                    annotation.begin = annotation.begin - sofa_begin
-                    annotation.end = len(self.sofa_string)
-                    self._current_view.add_annotation_to_index(annotation)
-                elif overlap and annotation.begin <= sofa_begin and sofa_end <= annotation.end:
-                    # annotation fully covers the cut
-                    self._current_view.remove_annotation_from_index(annotation)
-                    annotation.begin = 0
-                    annotation.end = len(self.sofa_string)
-                    self._current_view.add_annotation_to_index(annotation)
-                else:
-                    # annotation falls completely outside the cut; remove it
-                    self.remove(annotation)
-        else:
-            raise ValueError(f"Invalid indices for begin {sofa_begin} and end {sofa_end}")
+        pass
 
     def remove(self, annotation: FeatureStructure):
         """Removes an annotation from an index. This throws if the
@@ -447,7 +331,7 @@ class Cas:
         Args:
             annotation: The annotation to remove.
         """
-        self._current_view.remove_annotation_from_index(annotation)
+        pass
 
     @deprecation.deprecated(details="Use remove()")
     def remove_annotation(self, annotation: FeatureStructure):
@@ -457,7 +341,7 @@ class Cas:
         Args:
             annotation: The annotation to remove.
         """
-        self.remove(annotation)
+        pass
 
     def remove_annotations_in_range(self, begin: int, end: int, type_: Optional[Union[Type, str]] = None):
         """Removes annotations between two indices of the sofa string.
@@ -469,27 +353,7 @@ class Cas:
         Raises:
             ValueError: If range indices are invalid.
         """
-
-        # If no type is provided, operate on annotation-like feature
-        # structures only (those that have `begin` and `end`) to avoid
-        # AttributeError for arbitrary FS (e.g., instances of uima.cas.TOP).
-        if type_ is None:
-            # Only operate on annotation-like feature structures to avoid
-            # AttributeError for non-annotation FS present in the view.
-            annotations = [a for a in self.select_all() if self.typesystem.is_instance_of(a.type, TYPE_NAME_ANNOTATION)]
-        else:
-            annotations = self.select(type_)
-        if self.sofa_string is None:
-            raise ValueError("Cannot remove annotations by range: CAS has no sofa string for the current view")
-
-        if 0 <= begin < end <= len(self.sofa_string):
-            # Make an explicit snapshot of the annotations to avoid issues when
-            # removing elements during iteration (defensive copy).
-            for annotation in list(annotations):
-                if begin <= annotation.begin < annotation.end <= end:
-                    self.remove(annotation)
-        else:
-            raise ValueError(f"Invalid indices for begin {begin} and end {end}")
+        pass
 
     @deprecation.deprecated(details="Use annotation.get_covered_text()")
     def get_covered_text(self, annotation: FeatureStructure) -> str:
@@ -502,8 +366,7 @@ class Cas:
             The text covered by `annotation`
 
         """
-        sofa = self.get_sofa()
-        return sofa.sofaString[annotation.begin : annotation.end]
+        pass
 
     def select(self, type_: Union[Type, str]) -> List[FeatureStructure]:
         """Finds all annotations of type `type_name`.
@@ -515,8 +378,7 @@ class Cas:
             A list of all feature structures of type `type_name`
 
         """
-        t = type_ if isinstance(type_, Type) else self.typesystem.get_type(type_)
-        return self._get_feature_structures(t)
+        pass
 
     def select_covered(self, type_: Union[Type, str], covering_annotation: FeatureStructure) -> List[FeatureStructure]:
         """Returns a list of covered annotations.
@@ -534,15 +396,7 @@ class Cas:
             A list of covered annotations
 
         """
-        t = type_ if isinstance(type_, Type) else self.typesystem.get_type(type_)
-        c_begin = covering_annotation.begin
-        c_end = covering_annotation.end
-
-        result = []
-        for annotation in self._get_feature_structures_in_range(t, c_begin, c_end):
-            if annotation.begin >= c_begin and annotation.end <= c_end:
-                result.append(annotation)
-        return result
+        pass
 
     def select_covering(self, type_: Union[Type, str], covered_annotation: FeatureStructure) -> List[FeatureStructure]:
         """Returns a list of annotations that cover the given annotation.
@@ -560,15 +414,7 @@ class Cas:
             A list of covering annotations
 
         """
-        t = type_ if isinstance(type_, Type) else self.typesystem.get_type(type_)
-        c_begin = covered_annotation.begin
-        c_end = covered_annotation.end
-
-        # We iterate over all annotations and check whether the provided annotation
-        # is covered in the current annotation
-        for annotation in self._get_feature_structures(t):
-            if c_begin >= annotation.begin and c_end <= annotation.end:
-                yield annotation
+        pass
 
     def select_all(self) -> List[FeatureStructure]:
         """Finds all feature structures in this Cas
@@ -577,39 +423,20 @@ class Cas:
             A list of all annotations in this Cas
 
         """
-        return self._current_view.get_all_annotations()
+        pass
 
     # FS handling
 
     def _get_feature_structures(self, type_: Type) -> List[FeatureStructure]:
         """Returns a list of all feature structures of type `type_name` and child types."""
-        types = {c.name for c in type_.descendants}
-
-        result = []
-        for name in types:
-            result.extend(self._current_view.type_index[name])
-
-        return result
+        pass
 
     def _get_feature_structures_in_range(self, type_: Type, begin: int, end: int) -> List[FeatureStructure]:
         """Returns a list of all feature structures of type `type_name` and child types.
         Only features are returned that are in [begin, end] or close to it. If you use this function,
         you should always check bound in the calling method.
         """
-        types = {c.name for c in type_.descendants}
-
-        result = []
-        for name in types:
-            annotations = self._current_view.type_index[name]
-
-            # We use binary search to find indices for the first and last annotations that are inside
-            # the window of [begin, end].
-            idx_begin = annotations.bisect_key_left((begin, begin))
-            idx_end = annotations.bisect_key_right((end, end))
-
-            result.extend(annotations[idx_begin:idx_end])
-
-        return result
+        pass
 
     # Sofa
 
@@ -619,7 +446,7 @@ class Cas:
         Returns:
             The sofa associated with this CAS view.
         """
-        return self._current_view.sofa
+        pass
 
     def get_document_annotation(self) -> FeatureStructure:
         """Get the DocumentAnnotation feature structure associated with this CAS view. If none exists, one is created.
@@ -627,12 +454,7 @@ class Cas:
         Returns:
             The DocumentAnnotation associated with this CAS view.
         """
-        try:
-            return self.select(TYPE_NAME_DOCUMENT_ANNOTATION)[0]
-        except IndexError:
-            document_annotation = self.typesystem.get_type(TYPE_NAME_DOCUMENT_ANNOTATION)()
-            self.add(document_annotation)
-            return document_annotation
+        pass
 
     @property
     def sofas(self) -> List[Sofa]:
@@ -642,7 +464,7 @@ class Cas:
             The list of all sofas belonging to this CAS
 
         """
-        return list(self._sofas.values())
+        pass
 
     @property
     def sofa_string(self) -> str:
@@ -651,7 +473,7 @@ class Cas:
         Returns: The sofa string.
 
         """
-        return self.get_sofa().sofaString
+        pass
 
     @sofa_string.setter
     def sofa_string(self, value: str):
@@ -661,7 +483,7 @@ class Cas:
             value: The new sofa string.
 
         """
-        self.get_sofa().sofaString = value
+        pass
 
     @property
     def sofa_mime(self) -> str:
@@ -670,7 +492,7 @@ class Cas:
         Returns: The sofa MIME type.
 
         """
-        return self.get_sofa().mimeType
+        pass
 
     @sofa_mime.setter
     def sofa_mime(self, value: str):
@@ -680,7 +502,7 @@ class Cas:
             value: The new sofa MIME type.
 
         """
-        self.get_sofa().mimeType = value
+        pass
 
     @property
     def sofa_uri(self) -> str:
@@ -689,7 +511,7 @@ class Cas:
         Returns: The sofa URI.
 
         """
-        return self.get_sofa().sofaURI
+        pass
 
     @sofa_uri.setter
     def sofa_uri(self, value: str):
@@ -699,7 +521,7 @@ class Cas:
             value: The new sofa URI.
 
         """
-        self.get_sofa().sofaURI = value
+        pass
 
     @property
     def sofa_array(self) -> str:
@@ -708,7 +530,7 @@ class Cas:
         Returns: The sofa data byte array.
 
         """
-        return self.get_sofa().sofaArray
+        pass
 
     @sofa_array.setter
     def sofa_array(self, value):
@@ -718,7 +540,7 @@ class Cas:
             value: The new sofa byte array feature structure.
 
         """
-        self.get_sofa().sofaArray = value
+        pass
 
     @property
     def document_language(self) -> str:
@@ -727,7 +549,7 @@ class Cas:
         Returns: The document language.
 
         """
-        return self.get_document_annotation().get(FEATURE_BASE_NAME_LANGUAGE)
+        pass
 
     @document_language.setter
     def document_language(self, value) -> str:
@@ -736,7 +558,7 @@ class Cas:
         Args:
             value: The document language
         """
-        self.get_document_annotation().set(FEATURE_BASE_NAME_LANGUAGE, value)
+        pass
 
     def to_xmi(self, path: Union[str, Path, None] = None, pretty_print: bool = False) -> Optional[str]:
         """Creates a XMI representation of this CAS.
@@ -750,9 +572,7 @@ class Cas:
             If `path` is None, then the XMI representation of this CAS is returned as a string
 
         """
-        from cassis.xmi import CasXmiSerializer
-
-        return self._serialize(CasXmiSerializer(), path, pretty_print=pretty_print)
+        pass
 
     def to_json(
         self,
@@ -773,15 +593,7 @@ class Cas:
         Returns:
             If `path` is None, then the JSON representation of this CAS is returned as a string
         """
-        from cassis.json import CasJsonSerializer
-
-        return self._serialize(
-            CasJsonSerializer(),
-            path,
-            pretty_print=pretty_print,
-            ensure_ascii=ensure_ascii,
-            type_system_mode=type_system_mode,
-        )
+        pass
 
     def _serialize(self, serializer, path: Union[str, Path, None] = None, **kwargs):
         """Runs this CAS through the given serializer.
@@ -794,17 +606,7 @@ class Cas:
             If `path` is None, then the data representation of this CAS is returned as a string
 
         """
-        # If `path` is None, then serialize to a string and return it
-        if path is None:
-            return serializer.serialize(None, self, **kwargs)
-        elif isinstance(path, str):
-            with open(path, "wb") as f:
-                serializer.serialize(f, self, **kwargs)
-        elif isinstance(path, Path):
-            with path.open("wb") as f:
-                serializer.serialize(f, self, **kwargs)
-        else:
-            raise TypeError(f"`path` needs to be one of [str, None, Path], but was <{type(path)}>")
+        pass
 
     def typecheck(self) -> List[TypeCheckError]:
         """Checks whether all feature structures in this CAS are type sound.
@@ -814,12 +616,7 @@ class Cas:
         Returns:
             List of type errors found, empty list of no errors were found.
         """
-        all_errors = []
-        for fs in self._find_all_fs():
-            errors = self.typesystem.typecheck(fs)
-            all_errors.extend(errors)
-
-        return all_errors
+        pass
 
     def _find_all_fs(
         self,
@@ -830,117 +627,17 @@ class Cas:
         """This function traverses the whole CAS in order to find all directly and indirectly referenced
         feature structures. Traversing is needed as it can be that a feature structure is not added to the sofa but
         referenced by another feature structure as a feature."""
-        all_fs = {}
-
-        openlist: list[FeatureStructure] = []
-        if seeds is not None:  # Using "is not None" to distinguish empty seeds from not using seeds at all
-            openlist.extend(seeds)
-        else:
-            for sofa in self.sofas:
-                view = self.get_view(sofa.sofaID)
-                openlist.extend(view.select_all())
-
-        ts = self.typesystem
-        while openlist:
-            fs = openlist.pop(0)
-
-            # We do not want to return cas:NULL here as we handle serializing it later
-            if fs.xmiID == 0:
-                continue
-
-            if fs.xmiID is None:
-                if generate_missing_ids:
-                    fs.xmiID = self._get_next_xmi_id()
-                else:
-                    raise ValueError(f"FS has no ID and ID generation is disabled! {fs}")
-
-            existing_fs = all_fs.get(fs.xmiID)
-            if existing_fs is not None and existing_fs is not fs:
-                raise ValueError(
-                    "Duplicate FS id [{fsId}] used for [{fs1}] and [{fs2}]".format(
-                        fsId=fs.xmiID, fs1=existing_fs, fs2=fs
-                    )
-                )
-
-            all_fs[fs.xmiID] = fs
-
-            t = ts.get_type(fs.type.name)
-
-            # Arrays contents are handled separately - they only have one "virtual" feature: elements
-            if t.supertype.name == "uima.cas.ArrayBase":
-                if t.name == "uima.cas.FSArray" and fs.elements:
-                    for ref in fs.elements:
-                        if not ref or ref.xmiID in all_fs:
-                            continue
-                        openlist.append(ref)
-                continue  # After processing any arrays, skip to the next FS in the openlist
-
-            # For non-array types, we look at the features - this includes also FSList-types
-            for feature in t.all_features:
-                feature_name = feature.name
-
-                if feature_name == "sofa":
-                    continue
-
-                if ts.is_primitive(feature.rangeType):
-                    continue
-
-                feature_value = getattr(fs, feature_name)
-                if feature_value is None:
-                    continue
-
-                if (
-                    not include_inlinable_arrays_and_lists
-                    and not feature.multipleReferencesAllowed
-                    and (ts.is_array(feature.rangeType) or ts.is_list(feature.rangeType))
-                ):
-                    # For inlined FSArrays / FSList, we still need to scan their members
-                    if feature.rangeType.name == TYPE_NAME_FS_ARRAY and feature_value.elements:
-                        for ref in feature_value.elements:
-                            if not ref or ref.xmiID in all_fs:
-                                continue
-                            openlist.append(ref)
-                    elif feature.rangeType.name == TYPE_NAME_FS_LIST and hasattr(feature_value, FEATURE_BASE_NAME_HEAD):
-                        v = feature_value
-                        while hasattr(v, FEATURE_BASE_NAME_HEAD):
-                            if not v.head or v.head.xmiID in all_fs:
-                                continue
-                            openlist.append(v.head)
-                            v = v.tail
-                    # For primitive arrays / lists, we do not need to handle the elements
-                    continue
-
-                if not hasattr(feature_value, "xmiID"):
-                    raise AttributeError(
-                        f"Feature [{feature.domainType.name}:{feature_name}] should point to a [{feature.rangeType.name}] but the feature value is a [{type(feature_value)}] with the value [{feature_value}]"
-                    )
-
-                if feature_value.xmiID in all_fs:
-                    continue
-
-                openlist.append(feature_value)
-
-        yield from all_fs.values()
+        pass
 
     def _get_next_xmi_id(self) -> int:
-        return self._xmi_id_generator.generate_id()
+        pass
 
     def _get_next_sofa_num(self) -> int:
-        return self._sofa_num_generator.generate_id()
+        pass
 
     def _copy(self) -> "Cas":
-        result = Cas(self._typesystem)
-        result._views = self._views
-        result._sofas = self._sofas
-        result._current_view = self._current_view
-        result._sofa_num_generator = self._sofa_num_generator
-        result._xmi_id_generator = self._xmi_id_generator
-        return result
+        pass
 
 
 def _sort_func(a: FeatureStructure) -> Tuple[int, int, int]:
-    d = a.__slots__
-    if "begin" in d and "end" in d:
-        return a.begin, a.end, id(a)
-    else:
-        return sys.maxsize, sys.maxsize, id(a)
+    pass
